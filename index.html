@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Tập Lập Trình Web</title>
+    <style>
+        /* --- Giao diện Sáng (Mặc định) --- */
+        :root {
+            --bg-color: #f0f2f5;
+            --container-bg: white;
+            --text-color: #1c1e21;
+            --link-color: #007bff;
+            --border-color: #ddd;
+            --hover-bg: #e9ecef;
+            --list-item-bg: #f8f9fa;
+            --correct-bg: #d4edda;
+            --correct-border: #28a745;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #dc3545;
+            --incorrect-text: #721c24;
+            --passage-text: #555;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color);
+            padding: 40px; 
+            margin: 0; 
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: var(--container-bg); 
+            padding: 20px 40px; 
+            border-radius: 12px; 
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08); 
+            transition: background-color 0.3s;
+            position: relative;
+        }
+
+        h1, h2, h3 { color: var(--text-color); }
+        p, li { line-height: 1.6; }
+        hr { border: none; border-top: 1px solid var(--border-color); margin: 30px 0; }
+        
+        .back-link, a { 
+            color: var(--link-color); 
+            text-decoration: none; 
+            font-weight: 500; 
+        }
+
+        .exercise-link {
+            font-size: 1.2em; 
+            background-color: var(--list-item-bg); 
+            display: block; 
+            padding: 20px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color);
+            transition: background-color 0.2s, transform 0.2s ease-out;
+        }
+        .exercise-link:hover {
+            background-color: var(--hover-bg);
+            transform: scale(1.02);
+        }
+
+        /* Quiz Styles */
+        .passage {
+            font-size: 0.9em;
+            font-style: italic;
+            color: var(--passage-text);
+            background-color: var(--list-item-bg);
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            border-left: 4px solid var(--border-color);
+        }
+
+        .quiz-form .question-block, .result-detail .question-block { 
+            margin-bottom: 30px; 
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUP 0.5s ease-out forwards;
+        }
+        .quiz-form .options label { 
+            display: block; margin: 8px 0; padding: 10px; 
+            border: 1px solid var(--border-color); border-radius: 6px; 
+            cursor: pointer; transition: background-color 0.2s;
+        }
+        .quiz-form .options label:hover { background-color: var(--hover-bg); }
+        .quiz-form .options input { margin-right: 10px; }
+        .fill-in-blank-input { 
+            padding: 10px; font-size: 1em; width: 95%; 
+            border: 1px solid var(--border-color); border-radius: 4px;
+            background-color: var(--container-bg); color: var(--text-color);
+        }
+        .quiz-submit-btn { 
+            background-color: #007bff; color: white; padding: 12px 25px; 
+            border: none; border-radius: 6px; cursor: pointer; font-size: 1.1em;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .quiz-submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+        }
+        
+        /* --- HIỆU ỨNG CHUYỂN TRANG --- */
+        .page-content { 
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+        .page-content.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        /* --- HIỆU ỨNG TẢI TRANG (PRELOADER) --- */
+        #preloader {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        #preloader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .spinner {
+            border: 4px solid var(--hover-bg);
+            border-top: 4px solid var(--link-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- KEYFRAME CHO HIỆU ỨNG CÂU HỎI --- */
+        @keyframes fadeInUP {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Result Styles --- */
+        .result-summary { text-align: center; padding: 20px; background: var(--list-item-bg); border-radius: 8px; margin-bottom: 20px; }
+        .result-summary h2 { font-size: 2.5em; color: var(--link-color); margin-bottom: 5px; }
+        .result-summary p { margin-top: 5px; font-size: 1.1em; color: var(--text-color); }
+        .result-detail .question-block { padding: 15px; border-radius: 6px; }
+        .result-detail .correct { border-left: 5px solid var(--correct-border); background-color: var(--correct-bg); }
+        .result-detail .incorrect { border-left: 5px solid var(--incorrect-border); background-color: var(--incorrect-bg); }
+        .result-detail .user-answer, .result-detail .correct-answer-text { font-weight: bold; }
+        .result-detail .correct-answer-text { color: var(--correct-text); }
+        .result-detail .correct, .result-detail .correct p, .result-detail .correct b, .result-detail .correct i { color: var(--correct-text); }
+        .result-detail .incorrect, .result-detail .incorrect p, .result-detail .incorrect b, .result-detail .incorrect i { color: var(--incorrect-text); }
+
+        /* --- Nút Chuyển Giao Diện --- */
+        .theme-switcher {
+            position: absolute; top: 20px; right: 20px; cursor: pointer;
+            background-color: var(--hover-bg); border: 1px solid var(--border-color);
+            border-radius: 50%; width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; user-select: none; z-index: 1001;
+            transition: transform 0.2s;
+        }
+        .theme-switcher:hover { transform: scale(1.1); }
+        .theme-switcher .icon { display: none; }
+
+        /* --- Giao diện Tối --- */
+        body.dark-mode {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --link-color: #8ab4f8;
+            --border-color: #444;
+            --hover-bg: #2a2a2a;
+            --list-item-bg: #252525;
+            --correct-bg: #2a3b2e;
+            --correct-text: #a5d6a7;
+            --incorrect-bg: #402c2f;
+            --incorrect-text: #ef9a9a;
+            --passage-text: #aaa;
+        }
+        body.dark-mode .theme-switcher .sun-icon { display: block; }
+        body:not(.dark-mode) .theme-switcher .moon-icon { display: block; }
+        
+        /* --- HIỆU ỨNG PHÁO HOA VÀ MODAL --- */
+        .fireworks-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1000; background: rgba(0, 0, 0, 0.5); display: none;
+        }
+        .celebration-modal {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background-color: var(--container-bg); padding: 30px 40px; border-radius: 12px;
+            text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 1001; opacity: 0; transition: opacity 0.3s, transform 0.3s;
+        }
+        .fireworks-container.active .celebration-modal {
+            opacity: 1; transform: translate(-50%, -50%) scale(1);
+        }
+        .celebration-modal h2 { font-size: 2em; margin-bottom: 10px; }
+        .celebration-modal p { font-size: 3em; font-weight: bold; color: var(--link-color); margin: 10px 0; }
+        .celebration-modal button {
+            background-color: #007bff; color: white; padding: 10px 30px; 
+            border: none; border-radius: 6px; cursor: pointer; font-size: 1.1em; margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .celebration-modal button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div id="preloader">
+    <div class="spinner"></div>
+</div>
+
+<div class="container">
+    <div class="theme-switcher" id="themeToggle" title="Chuyển đổi giao diện Sáng/Tối">
+        <span class="icon sun-icon">☀️</span>
+        <span class="icon moon-icon">🌙</span>
+    </div>
+
+    <div id="page-home" class="page-content">
+        <h1>📚 Danh Sách Bài Tập 📚</h1>
+        <ul style="list-style: none; padding: 0;">
+            <li style="margin: 15px 0;">
+                <a href="#bai1" class="exercise-link">Bài tập 1: Các thẻ HTML cơ bản</a>
+            </li>
+            <li style="margin: 15px 0;">
+                <a href="#bai7" class="exercise-link">Bài tập 7: Ngoại Ngữ Ngành CNTT (Bài đầy đủ)</a>
+            </li>
+        </ul>
+    </div>
+
+    <div id="page-bai1" class="page-content">
+        <a class="back-link" href="#home">← Quay lại danh sách</a>
+        <h1>📝 Bài tập 1: Các thẻ HTML cơ bản</h1>
+        <div>
+            <p><strong>Yêu cầu:</strong> Dựa vào kiến thức đã học, hãy tạo một file HTML duy nhất thể hiện các yêu cầu sau:</p>
+            <ol>
+                <li>Tạo một tiêu đề chính `<h1>` với nội dung "Trang Web Đầu Tiên Của Tôi".</li>
+                <li>Tạo một đoạn văn `<p>` giới thiệu về bản thân bạn.</li>
+                <li>Tạo một danh sách không có thứ tự `<ul>` liệt kê 3 sở thích của bạn.</li>
+            </ol>
+            <p>Sau khi làm xong, hãy nén file HTML đó thành file `.zip` và nộp xuống form bên dưới.</p>
+        </div>
+        <hr>
+        <div style="background: var(--list-item-bg); padding: 30px; border-radius: 8px; border: 1px solid var(--border-color);">
+            <h2>Nộp Bài Của Bạn Tại Đây</h2>
+            <form>
+                <p>Chọn tệp bạn muốn nộp:</p>
+                <input type="file" name="fileToUpload"><br><br>
+                <input type="submit" value="Nộp Bài" style="background-color: #28a745; color: white; padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-size: 1em;">
+            </form>
+            <p><small><i>Lưu ý: Form nộp bài này chỉ là giao diện và không có chức năng xử lý.</i></small></p>
+        </div>
+    </div>
+
+    <div id="page-bai7" class="page-content">
+        <a class="back-link" href="#home">← Quay lại danh sách</a>
+        <h1>📝 Bài tập 7: Ngoại Ngữ Ngành CNTT (Bài đầy đủ)</h1>
+        <form class="quiz-form" id="quizForm">
+        </form>
+    </div>
+
+    <div id="page-results" class="page-content">
+    </div>
+</div>
+
+<div class="fireworks-container" id="fireworksContainer">
+    <div class="celebration-modal">
+        <h2>Chúc mừng!</h2>
+        <p id="finalScore"></p>
+        <button id="okButton">OK</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fireworks-js@2.10.7/dist/index.umd.js"></script>
+
+<script>
+    // =====================================================================
+    // DỮ LIỆU BÀI TẬP VÀ ĐÁP ÁN
+    // =====================================================================
+    const quizData = {
+        title: 'Bài tập 7: Ngoại Ngữ Ngành CNTT (Bài đầy đủ)',
+        questions: [
+            { question: '<b>Câu 1:</b> CV của bạn nên trình bày rõ ràng kinh nghiệm làm việc.', options: { A: 'Your CV should focus only on personal hobbies.', B: 'Your CV should be written in different colors.', C: 'Your CV should clearly present work experience.' }, correct: 'C', type: 'mc' },
+            { question: '<b>Câu 2:</b> Chúng ta có thể sử dụng trí tuệ nhân tạo để phân tích dữ liệu.', options: { A: 'We can use artificial intelligence to analyze data.', B: 'We can send data without using artificial intelligence.', C: 'We can use artificial intelligence in data science.' }, correct: 'A', type: 'mc' },
+            { question: '<b>Câu 3:</b> Hoàn thành câu: …………she ever…………a strong curriculum vitae for the internship program yet?', options: { A: 'Has/ written', B: 'Has/ wrote', C: 'Have/ written' }, correct: 'A', type: 'mc' },
+            { question: '<b>Câu 4:</b> Hoàn thành câu: ...............you…………..in teams to develop a university scheduling system?', options: { A: 'has/ used to work', B: 'did/ use to work', C: 'did/ used to work' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 5:</b> Hoàn thành câu: He…………….in hackathons, but now he prefers solo projects.', options: { A: 'used to participate', B: 'used to participating', C: 'have participated' }, correct: 'A', type: 'mc' },
+            { question: '<b>Câu 6:</b> <i>Đọc đoạn văn...</i><br>What does the intern\'s experience suggest about learning in real projects?', passage: 'Last summer, I worked as an intern Software Developer at a local tech startup. I was responsible for small coding tasks and duties such as writing backend functions and fixing bugs. I used to struggle with teamwork, but during the internship I have improved my communication skills. I also participated in daily meetings and project planning. This experience helped me understand my strengths in problem-solving and the importance of being open to feedback.', options: { A: 'Technical skills are more important than communication', B: 'Real work experiences help improve soft skills like teamwork', C: 'Writing code alone is enough to succeed in a company' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 7:</b> <i>Đọc đoạn văn...</i><br>When did Linh become more confident in her communication?', passage: 'Linh is applying for her first job as an IT Support Technician. She has written her curriculum vitae carefully, listing her skills in troubleshooting, customer service, and basic networking. She has taken part in several university IT projects and has always enjoyed helping friends fix computer problems. Although she used to be shy, she has become more confident by practicing interview questions with her classmates. She hopes her strengths will help her succeed in the job.', options: { A: 'After working for two years in IT customer service', B: 'After participating in interviews at several companies', C: 'When she practiced interview questions with classmates' }, correct: 'C', type: 'mc' },
+            { question: '<b>Câu 8:</b> <i>Đọc đoạn văn sau: InsightPro is hiring a Data Analyst to join our expanding team. The ideal candidate must have strong analytical skills, attention to detail, and be able to work under pressure. Responsibilities include analyzing large data sets, creating visuals, and preparing reports for management. Prior experience with Python or R is preferred. Applicants must submit a curriculum vitae with relevant qualifications and examples of previous projects. This is a full-time role with competitive salary and performance bonuses.</i><br>How does InsightPro expect the candidate to support the company\'s goals?', passage: 'InsightPro is hiring a Data Analyst to join our expanding team. Responsibilities include analyzing large data sets, creating visuals, and preparing reports for management.', options: { A: 'By working with customers to improve sales strategies', B: 'By preparing reports and creating tools to present data clearly', C: 'By designing websites and managing social media platforms' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 9 (True/False):</b> <i>Đọc đoạn văn sau: Linh is applying for her first job as an IT Support Technician. She has written her curriculum vitae carefully, listing her skills in troubleshooting, customer service, and basic networking. She has taken part in several university IT projects and has always enjoyed helping friends fix computer problems. Although she used to be shy, she has become more confident by practicing interview questions with her classmates. She hopes her strengths will help her succeed in the job.</i><br>Câu sau đúng hay sai: "Linh practiced interview questions with professionals at the company."', passage: 'Although she used to be shy, she has become more confident by practicing interview questions with her classmates.', options: { A: 'True', B: 'False' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 10 (True/False):</b> <i>Đọc đoạn văn sau: Last summer, I worked as an intern Software Developer at a local tech startup. I was responsible for small coding tasks and duties such as writing backend functions and fixing bugs. I used to struggle with teamwork, but during the internship I have improved my communication skills. I also participated in daily meetings and project planning. This experience helped me understand my strengths in problem-solving and the importance of being open to feedback.</i><br>Câu sau đúng hay sai: "The intern worked on bug fixes and backend code during the internship."', passage: 'I was responsible for small coding tasks and duties such as writing backend functions and fixing bugs.', options: { A: 'True', B: 'False' }, correct: 'A', type: 'mc' },
+            { question: '<b>Câu 11 (True/False):</b> <i>Đọc đoạn văn sau: I have just completed my application for a junior Software Developer role at FutureTech. I wrote a detailed curriculum vitae, describing my qualifications, work experience, and skills. I mentioned that I have developed several mobile apps during university and taken part in open-source projects. The most difficult part was the salary negotiation, as I did not have much experience with that. However, I explained my strengths and potential to grow. I hope to hear back soon and be invited to an interview </i><br>Câu sau đúng hay sai: "The applicant has developed mobile apps and participated in open-source projects"', passage: 'I mentioned that I have developed several mobile apps during university and taken part in open-source projects.', options: { A: 'True', B: 'False' }, correct: 'A', type: 'mc' },
+            { question: '<b>Câu 12 (Điền từ):</b> <i>Đọc đoạn văn sau:I have just completed my application for a junior Software Developer role at FutureTech. I wrote a detailed curriculum vitae, describing my qualifications, work experience, and skills. I mentioned that I have developed several mobile apps during university and taken part in open-source projects. The most difficult part was the salary negotiation, as I did not have much experience with that. However, I explained my strengths and potential to grow. I hope to hear back soon and be invited to an interview. </i><br>Nhập câu trả lời đúng: "The applicant included past development experience in their application and discussed the difficulty of ________________, which he managed by explaining his strengths."', correct: 'salary negotiation', type: 'fill' },
+            { question: '<b>Câu 13 (Điền từ):</b> <i>Last summer, I worked as an intern Software Developer at a local tech startup. I was responsible for small coding tasks and duties such as writing backend functions and fixing bugs. I used to struggle with teamwork, but during the internship I have improved my communication skills. I also participated in daily meetings and project planning. This experience helped me understand my strengths in problem-solving and the importance of being open to feedback.</i><br>Nhập câu trả lời đúng: "They handled various coding ________________ and gradually improved their teamwork and communication."', correct: 'tasks and duties', type: 'fill' },
+            { question: '<b>Câu 14 (Hoàn thành câu):</b> Have they ________________ technical interviews since they graduated from the IT program? (dùng "take")', correct: 'taken part in', type: 'fill' },
+            { question: '<b>Câu 15 (Hoàn thành câu):</b> We ________________ tasks and duties listed in a real IT job description. (dùng "never/ analyze/ have")', correct: 'have never analyzed', type: 'fill' },
+            { question: '<b>Câu 16 (Hoàn thành câu):</b> Ahmed ________________ teamwork because he used to prefer working on his own. (dùng "learn/ recently")', correct: 'has recently learned about', type: 'fill' },
+            { question: '<b>Câu 17 (Sắp xếp câu):</b> Sắp xếp: <i>his weaknesses,/ He/ ignore/ has/ to/ used/ to improve/ hard/ during training./ but he/ worked/ them</i>', correct: 'He used to ignore his weaknesses, but he has worked hard to improve them during training.', type: 'fill' },
+            { question: '<b>Câu 18 (Sắp xếp câu):</b> Sắp xếp: <i>he has/ skills/ because/ Ahmed/ strong communication/ developed/ some group projects./ has/ worked on</i>', correct: 'Ahmed has developed strong communication skills because he has worked on some group projects.', type: 'fill' },
+            { question: '<b>Câu 19 (Sắp xếp câu):</b> Sắp xếp: <i>as/ They/ IT support/ but now/ work/ to/ they all/ different majors,/ study/ technicians./ used</i>', correct: 'They used to study different majors, but now they all work as IT support technicians.', type: 'fill' },
+            { question: '<b>Câu 20 (Sắp xếp câu):</b> Sắp xếp: <i>for/ to apply/ haven\'t/ vitae/ position./ written/ part-time/ any/ curriculum/ a/ I/ detailed/ internship/</i>', correct: 'I haven\'t written any detailed curriculum vitae to apply for a part-time internship position.', type: 'fill' },
+            { question: '<b>Câu 21:</b> Bạn nên nói về kĩ năng và điểm mạnh trong buổi phỏng vấn.', options: { A: 'You should talk about your address and ID card.', B: 'You should talk about skills and strengths in the interview.', C: 'You should talk about hobbies and pets in the interview.' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 22:</b> Hoàn thành câu: I…………………..send handwritten CVs, but now everything is online.', options: { A: 'was used', B: 'used to', C: 'have used' }, correct: 'B', type: 'mc' },
+            { question: '<b>Câu 23:</b> <i>Đọc đoạn văn sau: I have just completed my application for a junior Software Developer role at FutureTech. I wrote a detailed curriculum vitae, describing my qualifications, work experience, and skills. I mentioned that I have developed several mobile apps during university and taken part in open-source projects. The most difficult part was the salary negotiation, as I did not have much experience with that. However, I explained my strengths and potential to grow. I hope to hear back soon and be invited to an interview.</i><br>What challenge did the applicant face during the job application process?', passage: 'The most difficult part was the salary negotiation, as I didn\'t have much experience with that. However, I explained my strengths and potential to grow.', options: { A: 'Submitting a late curriculum vitae to the company', B: 'Writing a cover letter for an foreign company', C: 'Negotiating a salary without much prior experience' }, correct: 'C', type: 'mc' },
+            { question: '<b>Câu 24 (Điền từ):</b> <i>Duy has recently been invited to an IT Support Technician job interview. He submitted his curriculum vitae last week and was selected as a strong candidate. During the interview, he was asked about his communication skills, how he handles technical issues, and whether he can work under pressure. Duy spoke confidently about his experience and strengths and even mentioned a past weakness time management which he has improved. He also shared that he used to work part-time as a help desk assistant while studying. </i><br>Nhập câu trả lời đúng: "Duy was selected for an interview and confidently discussed his background, including a ________________, which he has worked to overcome."', correct: 'time management', type: 'fill' },
+            { question: '<b>Câu 25 (Hoàn thành câu):</b> I ________________ curriculum vitae for at least five different job positions. (dùng "already/ write")', correct: 'have already written', type: 'fill' },
+            { question: '<b>Câu 26 (Sắp xếp câu):</b> Sắp xếp: <i>or online?/ Have/ at your/ part/ taken/ you/ competition/ university/ a coding/ ever/ in</i>', correct: 'Have you ever taken part in a coding competition at your university or online?', type: 'fill' },
+        ]
+    };
+
+    // =====================================================================
+    // CÁC HÀM XỬ LÝ
+    // =====================================================================
+    const quizForm = document.getElementById('quizForm');
+    const resultsPage = document.getElementById('page-results');
+    const quizPage = document.getElementById('page-bai7');
+    const fireworksContainer = document.getElementById('fireworksContainer');
+    const finalScoreEl = document.getElementById('finalScore');
+    const okButton = document.getElementById('okButton');
+    let fireworks;
+
+    // --- Hàm tạo form trắc nghiệm ---
+    function buildQuiz() {
+        let formHTML = '';
+        quizData.questions.forEach((q, index) => {
+            formHTML += `<div class="question-block" style="animation-delay: ${index * 100}ms">`; 
+            
+            formHTML += `<p>${q.question}</p>`;
+            if (q.passage) {
+                formHTML += `<div class="passage">${q.passage}</div>`;
+            }
+            formHTML += `<div class="options">`;
+
+            if (q.type === 'mc') {
+                for (const optionKey in q.options) {
+                    formHTML += `<label><input type="radio" name="answers[${index}]" value="${optionKey}"> <strong>${optionKey}.</strong> ${q.options[optionKey]}</label>`;
+                }
+            } else if (q.type === 'fill') {
+                formHTML += `<input type="text" name="answers[${index}]" class="fill-in-blank-input" placeholder="Nhập câu trả lời của bạn...">`;
+            }
+
+            formHTML += `</div></div>`;
+        });
+        formHTML += `<hr><button type="submit" class="quiz-submit-btn">Nộp Bài</button>`;
+        quizForm.innerHTML = formHTML;
+    }
+
+    // --- Hàm xử lý nộp bài và chấm điểm ---
+    let detailedResultsHTML = '';
+    quizForm.addEventListener('submit', function(event) {
+        event.preventDefault(); 
+
+        const formData = new FormData(quizForm);
+        let score = 0;
+        detailedResultsHTML = `
+            <a class="back-link" href="#bai7">← Làm lại bài</a>
+            <h1>📝 Kết quả ${quizData.title}</h1>
+            <div class="result-detail">`;
+
+        quizData.questions.forEach((q, index) => {
+            const userAnswer = formData.get(`answers[${index}]`);
+            let isCorrect = false;
+
+            if (q.type === 'mc') {
+                isCorrect = userAnswer === q.correct;
+            } else if (q.type === 'fill') {
+                isCorrect = userAnswer && userAnswer.trim().toLowerCase().replace(/[.?!,]/g, '') === q.correct.trim().toLowerCase().replace(/[.?!,]/g, '');
+            }
+
+            if (isCorrect) score++;
+
+            detailedResultsHTML += `<div class="question-block ${isCorrect ? 'correct' : 'incorrect'}" style="animation-delay: ${index * 50}ms">`;
+            detailedResultsHTML += `<p>${q.question}</p>`;
+            if (q.passage) {
+                detailedResultsHTML += `<div class="passage">${q.passage}</div>`;
+            }
+            
+            if (q.type === 'mc') {
+                const userAnswerText = userAnswer ? `${userAnswer}. ${q.options[userAnswer]}` : '<i>Chưa trả lời</i>';
+                detailedResultsHTML += `<p>Câu trả lời của bạn: <span class="user-answer">${userAnswerText}</span></p>`;
+                if (!isCorrect) {
+                    detailedResultsHTML += `<p class="correct-answer-text">Đáp án đúng: ${q.correct}. ${q.options[q.correct]}</p>`;
+                }
+            } else if (q.type === 'fill') {
+                const userAnswerText = userAnswer ? userAnswer : '<i>Chưa trả lời</i>';
+                detailedResultsHTML += `<p>Câu trả lời của bạn: <span class="user-answer">${userAnswerText}</span></p>`;
+                if (!isCorrect) {
+                    detailedResultsHTML += `<p class="correct-answer-text">Đáp án đúng: ${q.correct}</p>`;
+                }
+            }
+            detailedResultsHTML += `</div>`;
+        });
+        
+        const totalQuestions = quizData.questions.length;
+        const score10 = ((score / totalQuestions) * 10).toFixed(2);
+
+        const summaryHTML = `
+            <div class="result-summary">
+                <h2>Điểm của bạn: ${score10} / 10</h2>
+                <p>(Trả lời đúng ${score} / ${totalQuestions} câu)</p>
+            </div>`;
+        
+        detailedResultsHTML = summaryHTML + detailedResultsHTML + '</div>';
+
+        // --- Kích hoạt hiệu ứng pháo hoa ---
+        finalScoreEl.textContent = `${score10} / 10`;
+        fireworksContainer.style.display = 'block';
+        setTimeout(() => fireworksContainer.classList.add('active'), 10); 
+        
+        if (!fireworks) {
+            fireworks = new Fireworks.default(fireworksContainer);
+        }
+        fireworks.start();
+    });
+
+    // --- Xử lý nút OK trên modal ---
+    okButton.addEventListener('click', () => {
+        fireworks.stop();
+        fireworksContainer.classList.remove('active');
+        setTimeout(() => fireworksContainer.style.display = 'none', 300); 
+
+        // SỬA LỖI TẠI ĐÂY: Thay vì gọi showPage, ta set hash để router tự xử lý
+        window.location.hash = '#results';
+    });
+
+    // --- LOGIC XỬ LÝ FULLSCREEN ---
+    function enterFullscreen(element) {
+        if (element.requestFullscreen) {
+            element.requestFullscreen();
+        } else if (element.mozRequestFullScreen) { // Firefox
+            element.mozRequestFullScreen();
+        } else if (element.webkitRequestFullscreen) { // Chrome, Safari, Opera
+            element.webkitRequestFullscreen();
+        } else if (element.msRequestFullscreen) { // IE/Edge
+            element.msRequestFullscreen();
+        }
+    }
+
+    function exitFullscreen() {
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        } else if (document.mozCancelFullScreen) {
+            document.mozCancelFullScreen();
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+            document.msExitFullscreen();
+        }
+    }
+
+    // --- Logic chuyển trang (Router) ---
+    function showPage() {
+        const pageId = window.location.hash.substring(1) || 'home';
+        
+        const currentActive = document.querySelector('.page-content.active');
+        if (currentActive) {
+            currentActive.classList.remove('active');
+        }
+
+        setTimeout(() => {
+            if (currentActive) currentActive.style.display = 'none';
+
+            let pageToShow = 'page-' + pageId;
+            let activePage = document.getElementById(pageToShow);
+
+            if (pageId === 'bai7') {
+                buildQuiz();
+                quizForm.reset();
+            }
+            
+            // Xử lý trang kết quả đặc biệt
+            if (pageId === 'results') {
+                resultsPage.innerHTML = detailedResultsHTML;
+            }
+
+            if (activePage) {
+                activePage.style.display = 'block';
+                setTimeout(() => activePage.classList.add('active'), 10); 
+                document.title = activePage.querySelector('h1').textContent.replace(/[📝📚]/g, '').trim();
+            } else {
+                const homePage = document.getElementById('page-home');
+                homePage.style.display = 'block';
+                setTimeout(() => homePage.classList.add('active'), 10);
+                document.title = 'Danh Sách Bài Tập';
+            }
+        }, 200);
+    }
+
+    window.addEventListener('hashchange', showPage);
+    
+    // --- JAVASCRIPT CHO DARK MODE & EVENTS ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const preloader = document.getElementById('preloader');
+        preloader.classList.add('hidden');
+        
+        showPage(); 
+
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+
+        function applyTheme(theme) {
+            body.classList.toggle('dark-mode', theme === 'dark');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            let newTheme = body.classList.contains('dark-mode') ? 'light' : 'dark';
+            applyTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+        });
+
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        applyTheme(savedTheme);
+
+        document.querySelectorAll('.exercise-link').forEach(link => {
+            link.addEventListener('click', () => {
+                enterFullscreen(document.documentElement);
+            });
+        });
+
+        document.body.addEventListener('click', function(event) {
+            if (event.target.matches('.back-link')) {
+                exitFullscreen();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
